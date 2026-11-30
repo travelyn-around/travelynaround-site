@@ -37,6 +37,9 @@
   .game { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
   .game h2 { margin:0; color:var(--gold); }
   .time { color:#f0d9a0; font-size:1rem; }
+  .wlhead { margin:18px 0 4px; color:var(--gold); font-weight:bold; }
+  li.wl .tok { font-size:.8rem; }
+  .slot-input:disabled, button:disabled { opacity:.45; cursor:not-allowed; }
   .count { color:var(--muted); font-size:.9rem; margin-bottom:10px; }
   ol { list-style:none; margin:0; padding:0; }
   li { display:flex; align-items:center; gap:10px; padding:6px 4px; border-bottom:1px solid rgba(107,90,46,.5); min-height:46px; }
@@ -85,6 +88,7 @@ const SUPABASE_URL = 'https://gbwboqojdrxmvijdihsv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_4wTwT-IkakwrFBHNqFDmmA_mVVHLSMg';
 // ===========================================================================
 
+const MAX_WAIT = 4;      // waitlist size (Game 1 only), also set inside waitlist.sql
 const MAX_PLAYERS = 15;   // also set inside supabase-setup.sql
 const GAMES = [1, 2];
 const TIMES = { 1: '6:15 PM – ~8:30 PM', 2: '8:45 PM – ~11 PM' };
@@ -133,6 +137,7 @@ async function signup(game, input, role) {
       mine.push(res.id); safeSet('botc_mine', mine); input.value = '';
       say('You\u2019re in for Game ' + game + '! 🎉', 'ok');
     } else if (res.status === 'duplicate') { say('That name is already on Game ' + game + '.', 'err'); reload = false; }
+    else if (res.status === 'not_full') say('The waitlist opens once Game 1 is full.', 'err');
     else if (res.status === 'full') say('Sorry, that spot just filled up.', 'err');
     else { say('Something went wrong. Please try again.', 'err'); reload = false; }
   } catch (e) { say('Something went wrong. Please try again.', 'err'); reload = false; }
@@ -151,10 +156,10 @@ async function removeMe(id) {
   load(true);
 }
 
-function slot(g, n, p, role) {
+function slot(g, n, p, role, locked) {
   const li = document.createElement('li');
   const isMine = p && mine.includes(p.id);
-  li.className = (p ? '' : 'empty') + (isMine ? ' mine' : '') + (role === 'storyteller' ? ' story' : '');
+  li.className = (p ? '' : 'empty') + (isMine ? ' mine' : '') + (role === 'storyteller' ? ' story' : '') + (role === 'waitlist' ? ' wl' : '');
   const tok = document.createElement('span'); tok.className = 'tok'; tok.textContent = n;
   li.append(tok);
   if (p) {
@@ -166,8 +171,9 @@ function slot(g, n, p, role) {
   } else {
     const inp = document.createElement('input');
     inp.type = 'text'; inp.className = 'slot-input'; inp.maxLength = 40;
-    inp.placeholder = role === 'storyteller' ? 'Storyteller: type a name' : 'Type your name to join'; inp.setAttribute('aria-label', 'Your name for Game ' + g + ', slot ' + n);
+    inp.placeholder = locked ? 'Opens when Game 1 is full' : role === 'storyteller' ? 'Storyteller: type a name' : role === 'waitlist' ? 'Type your name for the waitlist' : 'Type your name to join'; inp.setAttribute('aria-label', 'Your name for Game ' + g + ', slot ' + n);
     const b = document.createElement('button'); b.className = 'join'; b.textContent = 'Join';
+    if (locked) { inp.disabled = true; b.disabled = true; }
     b.onclick = () => signup(g, inp, role);
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') signup(g, inp, role); });
     li.append(inp, b);
@@ -189,7 +195,17 @@ function render() {
     ol.append(slot(g, 'ST', st, 'storyteller'));
 
     for (let i = 0; i < MAX_PLAYERS; i++) ol.append(slot(g, i + 1, players[i]));
-    card.append(ol); box.append(card);
+    card.append(ol);
+    if (g === 1) {
+      const wl = list.filter(r => r.role === 'waitlist');
+      const h = document.createElement('div'); h.className = 'wlhead';
+      h.textContent = 'Waitlist (' + wl.length + ' / ' + MAX_WAIT + ')';
+      card.append(h);
+      const ol2 = document.createElement('ol');
+      for (let i = 0; i < MAX_WAIT; i++) ol2.append(slot(g, 'W' + (i + 1), wl[i], 'waitlist', players.length < MAX_PLAYERS));
+      card.append(ol2);
+    }
+    box.append(card);
   });
 }
 
