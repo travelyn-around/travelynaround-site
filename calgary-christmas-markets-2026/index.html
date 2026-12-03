@@ -568,7 +568,7 @@ const DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar
 function buildButtons() {
   const out = [{ label:'All', from:'0000', to:'9999' }];
   const today = new Date(); today.setHours(0,0,0,0);
-  const novStart = new Date(2026, 10, 1), novEnd = new Date(2026, 10, 30);
+  const novStart = new Date(2026, 10, 1), novEnd = new Date(2026, 11, 31);
   let cur = today < novStart ? novStart : today;
   if (cur <= novEnd) {
     const weekEnd = addDays(cur, 6 - cur.getDay());
