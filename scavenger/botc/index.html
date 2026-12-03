@@ -40,6 +40,8 @@
   .wlhead { margin:18px 0 4px; color:var(--gold); font-weight:bold; }
   li.wl .tok { font-size:.8rem; }
   .slot-input:disabled, button:disabled { opacity:.45; cursor:not-allowed; }
+  .when .t { white-space:nowrap; }
+  @media (max-width:520px) { .when .dot { display:none; } .when .t { display:block; } }
   .count { color:var(--muted); font-size:.9rem; margin-bottom:10px; }
   ol { list-style:none; margin:0; padding:0; }
   li { display:flex; align-items:center; gap:10px; padding:6px 4px; border-bottom:1px solid rgba(107,90,46,.5); min-height:46px; }
@@ -64,7 +66,7 @@
 <body>
 <div class="wrap">
   <h1 class="logo"><span class="b">Blood</span><span class="o">on the</span><span class="c">Clocktower</span></h1>
-  <div class="when">Thursday, December 10 · 6:15 PM</div>
+  <div class="when">Thursday, December 10<span class="dot"> · </span><span class="t">6:15 PM</span></div>
 
   <div class="info">
     <div class="where">
