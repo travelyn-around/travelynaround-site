@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scavenger shop</title>
+<style>
+  :root{--ink:#1d2b2a;--paper:#f6f7f5;--tag:#e8b630;--line:#d5dad6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;line-height:1.5}
+  header{padding:2rem 1rem 1rem;max-width:960px;margin:auto}
+  h1{margin:0 0 .25rem;font-size:2rem}
+  header p{margin:0;max-width:60ch}
+  main{max-width:960px;margin:auto;padding:1rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}
+  .item{background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .item img,.noimg{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--line)}
+  .body{padding:.75rem}
+  .body h2{margin:0;font-size:1.05rem}
+  .body p{margin:.25rem 0 0;font-size:.9rem}
+  .price{display:inline-block;margin-top:.5rem;background:var(--tag);padding:.1rem .6rem;border-radius:3px;font-weight:700}
+  .msg{padding:2rem 0}
+  a{color:inherit}
+  :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Scavenger</h1>
+  <p>Thrift finds from Bridgeland. To buy something, come see it in store: 811 1st Ave NE, above the Blue Star.</p>
+</header>
+<main>
+  <p id="msg" class="msg">Loading items…</p>
+  <div id="grid" class="grid"></div>
+</main>
+<script src="/scavenger/config.js"></script>
+<script>
+const C = window.SCAVENGER;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+(async () => {
+  try {
+    const r = await fetch(C.url + '/rest/v1/shop_items?select=*&order=created_at.desc',
+      { headers: { apikey: C.anonKey, Authorization: 'Bearer ' + C.anonKey } });
+    if (!r.ok) throw new Error(r.status);
+    const items = await r.json();
+    document.getElementById('msg').textContent = items.length ? '' : 'Nothing listed right now. Check back soon.';
+    document.getElementById('grid').innerHTML = items.map(i => `
+      <article class="item">
+        ${i.photo_url ? `<img src="${esc(i.photo_url)}" alt="${esc(i.name)}" loading="lazy">` : '<div class="noimg"></div>'}
+        <div class="body">
+          <h2>${esc(i.name)}</h2>
+          ${i.description ? `<p>${esc(i.description)}</p>` : ''}
+          ${i.price != null ? `<span class="price">$${Number(i.price).toFixed(2)}</span>` : ''}
+        </div>
+      </article>`).join('');
+  } catch (e) {
+    document.getElementById('msg').textContent = 'Could not load items. Please try again later.';
+  }
+})();
+</script>
+</body>
+</html>
